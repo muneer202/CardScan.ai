@@ -1,0 +1,7 @@
+{
+  "name": "AI Business Card Scanner Web. Base",
+  "description": "An intelligent web application that scans business card images using Gemini, extracts contact information, and generates a downloadable vCard (.vcf) file.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

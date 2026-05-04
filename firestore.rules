@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: contacts
+    // Document ID: auto-generated
+    // Fields:
+    //   - uid: string (required) - The user ID of the owner
+    //   - firstName: string (required)
+    //   - lastName: string (required)
+    //   - title: string (optional)
+    //   - company: string (optional)
+    //   - phone: list<string> (optional)
+    //   - email: list<string> (optional)
+    //   - website: list<string> (optional)
+    //   - address: map (optional)
+    //   - notes: string (optional)
+    //   - photo: string (optional) - Base64 encoded photo
+    //   - createdAt: number (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidContact(data) {
+      let allowedFields = ['uid', 'firstName', 'lastName', 'title', 'company', 'phone', 'email', 'website', 'address', 'notes', 'photo', 'createdAt'];
+      return hasOnlyAllowedFields(allowedFields) &&
+             data.uid is string && data.uid.size() > 0 &&
+             data.firstName is string && data.firstName.size() > 0 && data.firstName.size() < 100 &&
+             data.lastName is string && data.lastName.size() > 0 && data.lastName.size() < 100 &&
+             (!('title' in data) || (data.title is string && data.title.size() < 100)) &&
+             (!('company' in data) || (data.company is string && data.company.size() < 100)) &&
+             (!('phone' in data) || data.phone is list) &&
+             (!('email' in data) || data.email is list) &&
+             (!('website' in data) || data.website is list) &&
+             (!('address' in data) || data.address is map) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() < 1000)) &&
+             (!('photo' in data) || (data.photo is string && data.photo.size() < 1048576)) && // Max 1MB for photo
+             data.createdAt is number;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /contacts/{contactId} {
+      // Only authenticated users can read their own contacts
+      allow read: if isDocOwner();
+      
+      // Only authenticated users can create contacts for themselves
+      allow create: if isAuthenticated() && 
+                      isValidContact(request.resource.data) && 
+                      request.resource.data.uid == request.auth.uid;
+      
+      // Only authenticated users can update their own contacts
+      allow update: if isDocOwner() && 
+                      isValidContact(request.resource.data) && 
+                      uidNotModified();
+      
+      // Only authenticated users can delete their own contacts
+      allow delete: if isDocOwner();
+    }
+  }
+}

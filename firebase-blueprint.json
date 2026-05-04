@@ -1,0 +1,39 @@
+{
+  "entities": {
+    "Contact": {
+      "title": "Contact",
+      "description": "A scanned business card contact",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The user ID of the owner" },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "title": { "type": "string" },
+        "company": { "type": "string" },
+        "phone": { "type": "array", "items": { "type": "string" } },
+        "email": { "type": "array", "items": { "type": "string" } },
+        "website": { "type": "array", "items": { "type": "string" } },
+        "address": {
+          "type": "object",
+          "properties": {
+            "street": { "type": "string" },
+            "city": { "type": "string" },
+            "state": { "type": "string" },
+            "zip": { "type": "string" },
+            "country": { "type": "string" }
+          }
+        },
+        "notes": { "type": "string" },
+        "photo": { "type": "string", "description": "Base64 encoded photo" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["uid", "firstName", "lastName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/contacts/{contactId}": {
+      "schema": "Contact",
+      "description": "Collection of saved business card contacts"
+    }
+  }
+}
